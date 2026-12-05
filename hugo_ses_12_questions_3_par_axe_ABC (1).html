@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hugo SES — Parcours de révision</title>
+<style>
+:root{--bg:#080d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7fb;--muted:#aab7ca;--accent:#70a7ff;--good:#43d19e;--bad:#ff6b78}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#172744 0,#080d18 55%);color:var(--text);font:16px/1.5 system-ui, sans-serif;padding:24px}
+main{max-width:850px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.logo{font-weight:900;letter-spacing:.08em;color:var(--accent)}.stats{display:flex;gap:10px}.pill{background:#1b2941;border:1px solid #2b3d5c;padding:8px 13px;border-radius:999px;font-weight:700}
+.card{background:linear-gradient(145deg,#121d30,#0e1727);border:1px solid #293852;border-radius:22px;padding:clamp(22px,5vw,38px);box-shadow:0 20px 60px #0005}
+h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.05;margin:8px 0 14px}h2{margin:0 0 12px;font-size:1.55rem}.muted{color:var(--muted)}.eyebrow{color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:.78rem}
+.axes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:24px 0}.axis{background:var(--panel2);border:1px solid #2b3d5c;border-radius:15px;padding:16px}.axis b{display:block;margin-bottom:5px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 18px;font-weight:800;transition:.15s}
+.primary{background:var(--accent);color:#071326}.secondary{background:#263650;color:var(--text);border:1px solid #3b506f}
+button:hover{transform:translateY(-1px);filter:brightness(1.08)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.answers{display:grid;gap:11px;margin:22px 0}.answer{background:#18263d;color:var(--text);border:1px solid #334866;text-align:left;padding:15px 17px;border-radius:13px}.answer:hover{border-color:var(--accent)}.answer.correct{border-color:var(--good);background:#12352f}.answer.wrong{border-color:var(--bad);background:#3a202b}
+.feedback{border-radius:13px;padding:15px;margin:18px 0;background:#1a2a42}.feedback.good{border:1px solid var(--good)}.feedback.bad{border:1px solid var(--bad)}
+.progress{height:8px;background:#25344b;border-radius:9px;overflow:hidden;margin:16px 0 24px}.bar{height:100%;background:var(--accent);width:0;transition:width .2s}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.hidden{display:none}.big{font-size:2.5rem;font-weight:900;color:var(--accent)}footer{color:#8090a8;text-align:center;margin:20px;font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="logo">HUGO SES</div><div class="stats"><div class="pill" id="count">0 / 12</div></div></div>
+ <section class="card" id="intro">
+  <div class="eyebrow">Jeu de révision · SES</div><h1>Les défaillances du marché</h1>
+  <p class="muted">12 questions réparties en 4 axes. Tu termines entièrement un axe avant de passer au suivant : les questions ne sont jamais mélangées entre les axes.</p>
+  <div class="axes">
+   <div class="axis"><b>01 · Introduction</b><span class="muted">Définitions et présentation du sujet — 3 questions</span></div>
+   <div class="axis"><b>02 · Asymétrie d’information</b><span class="muted">Causes et conséquences — 3 questions</span></div>
+   <div class="axis"><b>03 · Aléa moral</b><span class="muted">Comprendre le mécanisme et les défaillances — 3 questions</span></div>
+   <div class="axis"><b>04 · Conclusion</b><span class="muted">Solutions et limites — 3 questions</span></div>
+  </div>
+  <p><b>Règle :</b> réponds aux questions dans l’ordre. Que ta réponse soit juste ou fausse, tu passes ensuite à la question suivante.</p>
+  <button class="primary" onclick="startGame()">Commencer</button>
+ </section>
+ <section class="card hidden" id="game">
+  <div class="eyebrow" id="axisLabel"></div><h2 id="axisTitle"></h2>
+  <div class="row"><span class="muted" id="questionNumber"></span><span class="muted" id="axisProgress"></span></div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <h2 id="question"></h2><div class="answers" id="answers"></div>
+  <div id="feedback" class="feedback hidden"></div>
+  <div class="row"><span class="muted" id="hint"></span><button class="primary" id="next" onclick="nextQuestion()" disabled>Question suivante</button></div>
+ </section>
+ <section class="card hidden" id="end">
+  <div class="eyebrow">Parcours terminé</div><h1 id="endTitle"></h1><p id="endText" class="muted"></p><div class="big" id="score"></div><button class="primary" onclick="location.reload()">Recommencer</button>
+ </section>
+ <footer>Hugo SES · Révise à ton rythme</footer>
+</main>
+<script>
+const axes = [
+ {title:"Introduction", questions:[
+  ["Qu’appelle-t-on une défaillance du marché ?",["Une situation où le marché ne permet pas une allocation efficace des ressources","Une situation où tous les prix sont identiques","Une situation où l’État interdit les échanges"],0,"Le marché est défaillant lorsqu’il ne conduit pas spontanément à une allocation efficace des ressources."],
+  ["Quel est le rôle habituel du prix sur un marché ?",["Donner une information sur la rareté et aider à coordonner les décisions","Garantir que chaque acheteur connaît parfaitement le produit","Supprimer toute concurrence"],0,"Le prix transmet notamment une information sur la rareté et contribue à coordonner offre et demande."],
+  ["Qu’est-ce qu’une asymétrie d’information ?",["Une situation où une partie dispose de plus d’informations que l’autre","Une situation où tous les acteurs savent exactement la même chose","Une hausse générale des prix"],0,"L’asymétrie d’information signifie que les participants à un échange ne disposent pas du même niveau d’information."],
+ ]},
+ {title:"Asymétrie d’information et conséquences", questions:[
+  ["Dans le cas d’une voiture d’occasion, qui peut mieux connaître son état réel ?",["Le vendeur qui l’a utilisée","L’acheteur qui la découvre","Les deux ont forcément les mêmes informations"],0,"Le vendeur connaît souvent mieux l’historique et l’état du véhicule."],
+  ["Que peut provoquer une différence importante d’information entre vendeur et acheteur ?",["De la méfiance et des décisions d’achat moins bien informées","Une connaissance parfaite de la qualité","La disparition automatique des risques"],0,"Quand l’acheteur manque d’informations, il peut hésiter ou prendre une décision qui ne correspond pas à la qualité réelle du produit."],
+  ["Quel outil peut réduire l’asymétrie d’information sur un produit ?",["Une certification indépendante","La suppression des étiquettes","L’interdiction de comparer les offres"],0,"Une certification ou un contrôle indépendant peut rassurer les acheteurs sur les caractéristiques du produit."]
+ ]},
+ {title:"Aléa moral et défaillances du marché", questions:[
+  ["Qu’est-ce que l’aléa moral ?",["Une situation où une personne peut prendre davantage de risques parce qu’elle ne supporte pas entièrement les conséquences","Une situation où les prix sont fixés par la météo","Une différence de salaire entre deux métiers"],0,"L’aléa moral apparaît lorsqu’une protection ou un contrat modifie le comportement d’un acteur, qui peut alors prendre plus de risques."],
+  ["Pourquoi l’aléa moral apparaît-il souvent après la signature d’un contrat ?",["Parce que le comportement de l’une des parties est difficile à observer ou contrôler","Parce que les deux parties annulent le contrat","Parce que toutes les informations sont publiques"],0,"L’aléa moral est lié à une action ou un effort difficile à observer après la conclusion du contrat."],
+  ["Quel exemple illustre l’aléa moral dans l’assurance ?",["Une personne assurée peut devenir moins prudente car elle sait qu’une partie des dommages sera couverte","Un client compare plusieurs contrats avant de choisir","Un assureur publie ses tarifs"],0,"Une couverture peut réduire l’incitation à prévenir les risques, même si ce comportement n’est pas systématique."]
+ ]},
+ {title:"Conclusion : solutions et limites", questions:[
+  ["Quel moyen peut limiter l’aléa moral dans un contrat d’assurance ?",["Une franchise qui laisse une partie du coût à la charge de l’assuré","Rembourser systématiquement tous les dommages sans condition","Ne jamais vérifier les déclarations"],0,"Une franchise peut maintenir une incitation à la prudence en laissant une partie du coût à l’assuré."],
+  ["Comment un vendeur peut-il rassurer un acheteur sur la qualité ?",["Fournir une garantie ou des informations vérifiables","Cacher les caractéristiques du produit","Refuser toute question"],0,"Une garantie ou des informations vérifiables peuvent réduire l’incertitude de l’acheteur."],
+  ["Quelle conclusion générale peut-on retenir ?",["Le marché est utile, mais certaines défaillances peuvent justifier des mécanismes de correction","Le marché échoue dans toutes les situations","L’information n’a aucune influence sur les échanges"],0,"Le marché coordonne de nombreux échanges, mais des problèmes d’information et d’incitations peuvent nécessiter des corrections."]
+ ]}
+];
+let axisIndex=0, qIndex=0, score=0, locked=false, current=[];
+let correctPositions=[];
+const totalQuestions = axes.reduce((sum, axis) => sum + axis.questions.length, 0);
+function completedBeforeAxis(index){return axes.slice(0,index).reduce((sum, axis)=>sum+axis.questions.length,0);}
+const $=id=>document.getElementById(id);
+
+// Prépare 12 positions équilibrées : 4 réponses A, 4 B et 4 C,
+// sans jamais placer deux bonnes réponses à la même position à la suite.
+function makeCorrectPositions(){
+ const positions=[];
+ const counts=[0,0,0];
+ for(let i=0;i<totalQuestions;i++){
+  const available=[0,1,2].filter(p=>counts[p]<Math.ceil(totalQuestions/3) && (i===0 || p!==positions[i-1]));
+  const minCount=Math.min(...available.map(p=>counts[p]));
+  const leastUsed=available.filter(p=>counts[p]===minCount);
+  const choice=leastUsed[Math.floor(Math.random()*leastUsed.length)];
+  positions.push(choice);
+  counts[choice]++;
+ }
+ return positions;
+}
+function startGame(){
+ correctPositions=makeCorrectPositions();
+ $("intro").classList.add("hidden");$("game").classList.remove("hidden");render();
+}
+function render(){
+ const axis=axes[axisIndex], q=axis.questions[qIndex];locked=false;
+ $("axisLabel").textContent=`AXE ${axisIndex+1} / 4`;
+ $("axisTitle").textContent=axis.title;
+ $("questionNumber").textContent=`Question ${qIndex+1} sur ${axis.questions.length}`;
+ $("axisProgress").textContent=`${score} / ${totalQuestions} bonnes réponses`;
+ $("bar").style.width=`${((completedBeforeAxis(axisIndex)+qIndex)/totalQuestions)*100}%`;
+ $("question").textContent=q[0];$("feedback").className="feedback hidden";$("feedback").textContent="";
+ $("next").disabled=true;$("next").textContent=qIndex===axis.questions.length-1&&axisIndex===axes.length-1?"Voir le résultat":"Question suivante";
+ $("hint").textContent="Choisis une seule réponse.";
+ $("count").textContent=`${completedBeforeAxis(axisIndex)+qIndex+1} / ${totalQuestions}`;
+ const correct={text:q[1][q[2]],correct:true};
+ const distractors=q[1].filter((_,i)=>i!==q[2]).map(text=>({text,correct:false}));
+ for(let i=distractors.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[distractors[i],distractors[j]]=[distractors[j],distractors[i]];}
+ const opts=distractors;
+ opts.splice(correctPositions[completedBeforeAxis(axisIndex)+qIndex],0,correct);
+ current=opts;$("answers").innerHTML="";
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="answer";b.textContent=String.fromCharCode(65+i)+". "+o.text;b.onclick=()=>choose(i);$("answers").appendChild(b);});
+}
+function choose(i){
+ if(locked)return;locked=true;
+ const q=axes[axisIndex].questions[qIndex], chosen=current[i], buttons=[...$("answers").children];
+ buttons.forEach((b,j)=>{b.disabled=true;if(current[j].correct)b.classList.add("correct");});
+ if(chosen.correct){score++;$("feedback").className="feedback good";$("feedback").innerHTML="<b>Bonne réponse !</b><br>"+q[3];}
+ else{$("feedback").className="feedback bad";$("feedback").innerHTML="<b>Pas tout à fait.</b> La bonne réponse est : "+q[1][q[2]]+".<br>"+q[3];buttons[i].classList.add("wrong");}
+ $("hint").textContent="Lis l’explication, puis passe à la question suivante.";
+ $("next").disabled=false;
+}
+function nextQuestion(){
+ if(!locked)return;
+ if(qIndex<axes[axisIndex].questions.length-1){qIndex++;render();return;}
+ if(axisIndex<axes.length-1){axisIndex++;qIndex=0;render();return;}
+ finish();
+}
+function finish(){
+ $("game").classList.add("hidden");$("end").classList.remove("hidden");
+ $("endTitle").textContent="Bravo, parcours terminé !";
+ $("endText").textContent="Tu as parcouru les quatre axes dans l’ordre, avec trois questions par axe.";
+ $("score").textContent=`${score} / ${totalQuestions} bonnes réponses`;
+}
+</script>
+</body></html>
